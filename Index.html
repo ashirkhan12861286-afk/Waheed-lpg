@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAHEED LPG GAS MANAGER</title>
+<style>
+*{box-sizing:border-box;font-family:Arial}
+body{margin:0;background:#f1f4f9;color:#222}
+header{background:#123b63;color:white;padding:22px 16px}
+header h2{margin:0}
+header p{margin-bottom:0}
+.container{padding:15px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:white;padding:18px 12px;border-radius:12px;box-shadow:0 2px 8px #ddd}
+.card h4{color:#666;font-size:13px;margin:0 0 6px}
+.card h2{color:#123b63;margin:0}
+button{border:0;padding:13px;border-radius:8px;background:#123b63;color:white;font-size:15px;cursor:pointer}
+.menu button{width:100%;margin:7px 0}
+.box{background:white;padding:16px;margin-top:18px;border-radius:12px;box-shadow:0 2px 8px #ddd}
+input,select{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #ccc;border-radius:7px;font-size:15px;background:white}
+input[readonly]{background:#eef2f7;font-weight:bold}
+label{font-weight:bold;font-size:14px}
+.save{width:100%;background:#16834a}
+.cancel{width:100%;margin-top:8px;background:#777}
+.invoice-btn{background:#0b6396;padding:8px 10px;font-size:13px}
+.pay-btn{background:#16834a;padding:8px 10px;font-size:13px;margin-bottom:5px}
+.hidden{display:none}
+.tablewrap{overflow-x:auto;margin-top:15px}
+table{border-collapse:collapse;width:100%;min-width:650px}
+th,td{padding:11px;border-bottom:1px solid #ddd;text-align:center;font-size:13px}
+th{background:#123b63;color:white}
+.edit{background:#e08b13;padding:8px}
+.delete{background:#c62828;padding:8px}
+.invoice-box{margin-top:18px;border:2px dashed #123b63;padding:16px;border-radius:10px;background:#fafcff}
+.badge-red{color:#c62828;font-weight:bold}
+.badge-green{color:#16834a;font-weight:bold}
+footer{text-align:center;padding:20px;color:#777}
+</style>
+</head>
+<body>
+
+<header>
+<h2>WAHEED LPG GAS</h2>
+<p>Gas Shop Management System</p>
+</header>
+
+<div class="container">
+
+<h3>Dashboard</h3>
+<div class="cards">
+<div class="card"><h4>Total Stock</h4><h2 id="total">0</h2></div>
+<div class="card"><h4>Filled Cylinders</h4><h2 id="filledTotal">0</h2></div>
+<div class="card"><h4>Empty Cylinders</h4><h2 id="emptyTotal">0</h2></div>
+<div class="card"><h4>Stock Profit</h4><h2 id="profit">Rs. 0</h2></div>
+<div class="card"><h4>Total Customers</h4><h2 id="custCount">0</h2></div>
+<div class="card"><h4>Outstanding Balance</h4><h2 id="totalDue" class="badge-red">Rs. 0</h2></div>
+<div class="card"><h4>Total Expenses</h4><h2 id="totalExpenses" class="badge-red">Rs. 0</h2></div>
+</div>
+
+<div class="menu">
+<h3>Main Menu</h3>
+<button onclick="openSection('stockSection')">Stock Management</button>
+<button onclick="openSales()">Sales</button>
+<button onclick="openCustomers()">Customers &amp; Balances</button>
+<button onclick="openPurchases()">Purchases &amp; Suppliers</button>
+<button onclick="openExpenses()">Expenses Management</button>
+<button onclick="openReports()">Reports &amp; Profit/Loss</button>
+</div>
+
+<!-- STOCK SECTION -->
+<div id="stockSection" class="box hidden">
+<h3>Stock Management</h3>
+
+<form id="stockForm">
+<input type="hidden" id="editIndex">
+
+<label>Category</label>
+<select id="category" required>
+<option value="">Select Category</option>
+<option>Domestic</option>
+<option>Commercial</option>
+<option>Other</option>
+</select>
+
+<label>Cylinder Size</label>
+<select id="size" required>
+<option value="">Select Size</option>
+<option>3 KG</option>
+<option>6 KG</option>
+<option>11.8 KG</option>
+<option>15 KG</option>
+<option>45 KG</option>
+<option>Custom Size</option>
+</select>
+
+<label>Custom Size</label>
+<input id="customSize" placeholder="Enter custom size">
+
+<label>Purchase Price (Rs.)</label>
+<input type="number" id="purchase" min="0" required>
+
+<label>Selling Price (Rs.)</label>
+<input type="number" id="selling" min="0" required>
+
+<label>Filled Cylinders</label>
+<input type="number" id="filled" min="0" step="1" value="0" required>
+
+<label>Empty Cylinders</label>
+<input type="number" id="empty" min="0" step="1" value="0" required>
+
+<button type="submit" class="save" id="saveBtn">Add Stock</button>
+<button type="button" class="cancel hidden" id="cancelBtn" onclick="resetForm()">Cancel Edit</button>
+</form>
+
+<h3>Available Stock</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Category</th><th>Size</th><th>Purchase</th><th>Selling</th><th>Filled</th><th>Empty</th><th>Total</th><th>Profit/Unit</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="stockList"></tbody>
+</table>
+</div>
+</div>
+
+<!-- SALES SECTION -->
+<div id="salesSection" class="box hidden">
+<h3>Sales Management</h3>
+
+<form id="saleForm">
+<label>Customer Name</label>
+<input id="saleCustomerName" required placeholder="Enter customer name">
+
+<label>Mobile Number</label>
+<input id="saleMobile" type="tel" required placeholder="03XX-XXXXXXX">
+
+<label>Customer Type</label>
+<select id="saleCustomerType" required>
+<option value="">Select Customer Type</option>
+<option>Household</option>
+<option>Hotel</option>
+<option>Commercial</option>
+<option>Other</option>
+</select>
+
+<label>Cylinder Category</label>
+<select id="saleCategory" required onchange="syncSaleSizes()">
+<option value="">Select Category</option>
+<option>Domestic</option>
+<option>Commercial</option>
+<option>Other</option>
+</select>
+
+<label>Cylinder Size</label>
+<select id="saleSize" required onchange="syncSaleStockAndPrice()">
+<option value="">Select Size</option>
+</select>
+
+<label>Available Filled Stock</label>
+<input id="saleAvailableStock" type="number" readonly value="0">
+
+<label>Quantity</label>
+<input id="saleQty" type="number" min="1" step="1" value="1" required oninput="calculateSaleTotals()">
+
+<label>Per Cylinder Price (Rs.)</label>
+<input id="salePrice" type="number" min="0" required oninput="calculateSaleTotals()">
+
+<label>Automatic Total (Rs.)</label>
+<input id="saleTotal" type="number" readonly value="0">
+
+<label>Paid Amount (Rs.)</label>
+<input id="salePaid" type="number" min="0" value="0" required oninput="calculateSaleTotals()">
+
+<label>Remaining Balance (Rs.)</label>
+<input id="saleBalance" type="number" readonly value="0">
+
+<label>Sale Date</label>
+<input id="saleDate" type="date" required>
+
+<button type="submit" class="save">Complete Sale &amp; Deduct Stock</button>
+</form>
+
+<h3>Sales History</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Date</th><th>Customer</th><th>Mobile</th><th>Type</th><th>Category</th><th>Size</th><th>Qty</th><th>Total</th><th>Paid</th><th>Balance</th><th>Invoice</th>
+</tr>
+</thead>
+<tbody id="salesList"></tbody>
+</table>
+</div>
+
+<div id="invoiceBox" class="invoice-box hidden">
+<h4>Invoice / Receipt</h4>
+<pre id="invoiceText" style="white-space:pre-wrap;font-family:monospace;margin:0 0 12px"></pre>
+<button type="button" onclick="window.print()">Print / Save PDF</button>
+</div>
+</div>
+<!-- CUSTOMERS SECTION -->
+<div id="customerSection" class="box hidden">
+<h3>Customer Management &amp; Balances</h3>
+
+<form id="customerForm">
+<input type="hidden" id="editCustIndex">
+
+<label>Customer Name</label>
+<input id="custName" required placeholder="Enter customer name">
+
+<label>Mobile Number</label>
+<input id="custMobile" type="tel" required placeholder="03XX-XXXXXXX">
+
+<label>Customer Type</label>
+<select id="custType" required>
+<option value="">Select Customer Type</option>
+<option>Household</option>
+<option>Hotel</option>
+<option>Commercial</option>
+<option>Other</option>
+</select>
+
+<label>Opening / Outstanding Balance (Rs.)</label>
+<input id="custBalance" type="number" min="0" value="0" required>
+
+<button type="submit" class="save" id="saveCustBtn">Add Customer</button>
+<button type="button" class="cancel hidden" id="cancelCustBtn" onclick="resetCustomerForm()">Cancel Edit</button>
+</form>
+
+<label style="display:block;margin-top:15px">Search Customer (Name or Mobile)</label>
+<input id="searchCustomer" placeholder="Type name or mobile number..." oninput="renderCustomers()">
+
+<h3>Customers List</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Name</th><th>Mobile</th><th>Type</th><th>Remaining Balance</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="customerList"></tbody>
+</table>
+</div>
+</div>
+
+<!-- PURCHASES & SUPPLIERS SECTION -->
+<div id="purchaseSection" class="box hidden">
+<h3>Purchase Management &amp; Suppliers</h3>
+
+<form id="purchaseForm">
+<label>Supplier Name</label>
+<input id="suppName" required placeholder="Enter supplier name">
+
+<label>Supplier Mobile</label>
+<input id="suppMobile" type="tel" required placeholder="03XX-XXXXXXX">
+
+<label>Cylinder Category</label>
+<select id="purchCategory" required>
+<option value="">Select Category</option>
+<option>Domestic</option>
+<option>Commercial</option>
+<option>Other</option>
+</select>
+
+<label>Cylinder Size</label>
+<select id="purchSize" required onchange="togglePurchCustomSize()">
+<option value="">Select Size</option>
+<option>3 KG</option>
+<option>6 KG</option>
+<option>11.8 KG</option>
+<option>15 KG</option>
+<option>45 KG</option>
+<option>Custom Size</option>
+</select>
+
+<label>Custom Size (if selected)</label>
+<input id="purchCustomSize" placeholder="Enter custom size">
+
+<label>Quantity (Filled Cylinders)</label>
+<input id="purchQty" type="number" min="1" step="1" value="1" required oninput="calculatePurchaseTotals()">
+
+<label>Deduct Empty Cylinders (Refill)</label>
+<select id="purchDeductEmpty">
+<option value="yes">Yes (Refill from empty stock)</option>
+<option value="no">No (New filled cylinders only)</option>
+</select>
+
+<label>Purchase Price per Cylinder (Rs.)</label>
+<input id="purchPrice" type="number" min="0" value="0" required oninput="calculatePurchaseTotals()">
+
+<label>Automatic Total (Rs.)</label>
+<input id="purchTotal" type="number" readonly value="0">
+
+<label>Paid Amount (Rs.)</label>
+<input id="purchPaid" type="number" min="0" value="0" required oninput="calculatePurchaseTotals()">
+
+<label>Remaining Balance (Rs.)</label>
+<input id="purchBalance" type="number" readonly value="0">
+
+<label>Purchase Date</label>
+<input id="purchDate" type="date" required>
+
+<button type="submit" class="save">Save Purchase &amp; Add Stock</button>
+</form>
+
+<h3>Purchase History</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Date</th><th>Supplier</th><th>Mobile</th><th>Category</th><th>Size</th><th>Qty</th><th>Total</th><th>Paid</th><th>Balance</th>
+</tr>
+</thead>
+<tbody id="purchaseList"></tbody>
+</table>
+</div>
+
+<h3>Suppliers List</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Name</th><th>Mobile</th><th>Remaining Balance</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="supplierList"></tbody>
+</table>
+</div>
+</div>
+
+<!-- EXPENSES SECTION -->
+<div id="expenseSection" class="box hidden">
+<h3>Expenses Management</h3>
+
+<form id="expenseForm">
+<label>Expense Category</label>
+<select id="expCategory" required>
+<option value="">Select Category</option>
+<option>Rent</option>
+<option>Electricity</option>
+<option>Transport</option>
+<option>Salary</option>
+<option>Maintenance</option>
+<option>Other</option>
+</select>
+
+<label>Description</label>
+<input id="expDesc" required placeholder="e.g. Delivery petrol, Shop bill">
+
+<label>Amount (Rs.)</label>
+<input id="expAmount" type="number" min="1" required>
+
+<label>Expense Date</label>
+<input id="expDate" type="date" required>
+
+<button type="submit" class="save">Add Expense</button>
+</form>
+
+<h3>Expenses History</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="expenseList"></tbody>
+</table>
+</div>
+</div>
+
+<!-- REPORTS SECTION -->
+<div id="reportSection" class="box hidden">
+<h3>Reports &amp; Profit / Loss</h3>
+
+<label>Report Period</label>
+<select id="reportPeriod" onchange="renderReports()">
+<option value="daily">Daily Report (Today)</option>
+<option value="weekly">Weekly Report (Last 7 Days)</option>
+<option value="monthly">Monthly Report (Last 30 Days)</option>
+<option value="all">All Time Report</option>
+</select>
+
+<div class="cards" style="margin-top:12px">
+<div class="card"><h4>Sales Total</h4><h2 id="repSales">Rs. 0</h2></div>
+<div class="card"><h4>Purchases Total</h4><h2 id="repPurchases">Rs. 0</h2></div>
+<div class="card"><h4>Expenses Total</h4><h2 id="repExpenses">Rs. 0</h2></div>
+<div class="card"><h4>Net Profit / Loss</h4><h2 id="repNet">Rs. 0</h2></div>
+</div>
+
+<button type="button" style="width:100%;margin-top:14px" onclick="window.print()">Print / Save PDF Report</button>
+
+<h3>Filtered Sales</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Date</th><th>Customer</th><th>Category</th><th>Size</th><th>Qty</th><th>Total</th></tr>
+</thead>
+<tbody id="repSalesList"></tbody>
+</table>
+</div>
+
+<h3>Filtered Expenses</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th></tr>
+</thead>
+<tbody id="repExpList"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<footer>WAHEED LPG GAS MANAGER<br>Version 2.5</footer>
+<script>
+let stocks=[];
+let sales=[];
+let customers=[];
+let purchases=[];
+let suppliers=[];
+let expenses=[];
+
+try{stocks=JSON.parse(localStorage.getItem("waheed_lpg_stock")||"[]");}catch(e){stocks=[];}
+try{sales=JSON.parse(localStorage.getItem("waheed_lpg_sales")||"[]");}catch(e){sales=[];}
+try{customers=JSON.parse(localStorage.getItem("waheed_lpg_customers")||"[]");}catch(e){customers=[];}
+try{purchases=JSON.parse(localStorage.getItem("waheed_lpg_purchases")||"[]");}catch(e){purchases=[];}
+try{suppliers=JSON.parse(localStorage.getItem("waheed_lpg_suppliers")||"[]");}catch(e){suppliers=[];}
+try{expenses=JSON.parse(localStorage.getItem("waheed_lpg_expenses")||"[]");}catch(e){expenses=[];}
+
+function cleanPhone(phone){
+return String(phone||"").replace(/\D/g,"");
+}
+
+function saveData(){
+localStorage.setItem("waheed_lpg_stock",JSON.stringify(stocks));
+localStorage.setItem("waheed_lpg_sales",JSON.stringify(sales));
+localStorage.setItem("waheed_lpg_customers",JSON.stringify(customers));
+localStorage.setItem("waheed_lpg_purchases",JSON.stringify(purchases));
+localStorage.setItem("waheed_lpg_suppliers",JSON.stringify(suppliers));
+localStorage.setItem("waheed_lpg_expenses",JSON.stringify(expenses));
+}
+
+function openSection(id){
+["stockSection","salesSection","customerSection","purchaseSection","expenseSection","reportSection"].forEach(sec=>{
+let el=document.getElementById(sec);
+if(el) el.classList.toggle("hidden",sec!==id);
+});
+let target=document.getElementById(id);
+if(target) target.scrollIntoView();
+}
+
+function openSales(){
+document.getElementById("saleDate").valueAsDate=new Date();
+syncSaleSizes();
+openSection("salesSection");
+}
+
+function openCustomers(){
+renderCustomers();
+openSection("customerSection");
+}
+
+function openPurchases(){
+document.getElementById("purchDate").valueAsDate=new Date();
+calculatePurchaseTotals();
+renderPurchases();
+renderSuppliers();
+openSection("purchaseSection");
+}
+
+function openExpenses(){
+document.getElementById("expDate").valueAsDate=new Date();
+renderExpenses();
+openSection("expenseSection");
+}
+
+function openReports(){
+renderReports();
+openSection("reportSection");
+}
+
+function updateDashboard(){
+let total=0,filled=0,empty=0,profit=0,due=0,expTotal=0;
+stocks.forEach(s=>{
+total+=(Number(s.filled)||0)+(Number(s.empty)||0);
+filled+=(Number(s.filled)||0);
+empty+=(Number(s.empty)||0);
+profit+=((Number(s.selling)||0)-(Number(s.purchase)||0))*(Number(s.filled)||0);
+});
+customers.forEach(c=>{
+due+=(Number(c.balance)||0);
+});
+expenses.forEach(ex=>{
+expTotal+=(Number(ex.amount)||0);
+});
+document.getElementById("total").textContent=total;
+document.getElementById("filledTotal").textContent=filled;
+document.getElementById("emptyTotal").textContent=empty;
+document.getElementById("profit").textContent="Rs. "+profit.toLocaleString();
+document.getElementById("custCount").textContent=customers.length;
+document.getElementById("totalDue").textContent="Rs. "+due.toLocaleString();
+document.getElementById("totalExpenses").textContent="Rs. "+expTotal.toLocaleString();
+}
+
+/* STOCK FUNCTIONS */
+function renderStock(){
+let list=document.getElementById("stockList");
+list.innerHTML="";
+stocks.forEach((s,i)=>{
+let row=document.createElement("tr");
+let values=[s.category,s.size,s.purchase,s.selling,s.filled,s.empty,(Number(s.filled)||0)+(Number(s.empty)||0),(Number(s.selling)||0)-(Number(s.purchase)||0)];
+values.forEach(v=>{
+let td=document.createElement("td");
+td.textContent=v;
+row.appendChild(td);
+});
+let td=document.createElement("td");
+let edit=document.createElement("button");
+edit.textContent="Edit";
+edit.className="edit";
+edit.onclick=()=>editStock(i);
+let del=document.createElement("button");
+del.textContent="Delete";
+del.className="delete";
+del.style.marginTop="5px";
+del.onclick=()=>deleteStock(i);
+td.append(edit,document.createElement("br"),del);
+row.appendChild(td);
+list.appendChild(row);
+});
+updateDashboard();
+}
+
+document.getElementById("stockForm").onsubmit=function(e){
+e.preventDefault();
+let size=document.getElementById("size").value;
+if(size==="Custom Size"){
+size=document.getElementById("customSize").value.trim();
+if(!size){alert("Enter custom size");return;}
+}
+let purchase=Number(document.getElementById("purchase").value);
+let selling=Number(document.getElementById("selling").value);
+let filled=Number(document.getElementById("filled").value);
+let empty=Number(document.getElementById("empty").value);
+if(purchase<0||selling<0||filled<0||empty<0||!Number.isInteger(filled)||!Number.isInteger(empty)){
+alert("Enter valid values");return;
+}
+let item={category:document.getElementById("category").value,size,purchase,selling,filled,empty};
+let index=document.getElementById("editIndex").value;
+if(index!==""){
+stocks[Number(index)]=item;
+alert("Stock Updated");
+}else{
+stocks.push(item);
+alert("Stock Added");
+}
+saveData();
+resetForm();
+renderStock();
+syncSaleSizes();
+};
+
+function editStock(i){
+let s=stocks[i];
+document.getElementById("editIndex").value=i;
+document.getElementById("category").value=s.category;
+let sizes=["3 KG","6 KG","11.8 KG","15 KG","45 KG","Custom Size"];
+if(sizes.includes(s.size)){
+document.getElementById("size").value=s.size;
+document.getElementById("customSize").value="";
+}else{
+document.getElementById("size").value="Custom Size";
+document.getElementById("customSize").value=s.size;
+}
+document.getElementById("purchase").value=s.purchase;
+document.getElementById("selling").value=s.selling;
+document.getElementById("filled").value=s.filled;
+document.getElementById("empty").value=s.empty;
+document.getElementById("saveBtn").textContent="Update Stock";
+document.getElementById("cancelBtn").classList.remove("hidden");
+openSection("stockSection");
+}
+
+function deleteStock(i){
+if(confirm("Delete this stock?")){
+stocks.splice(i,1);
+saveData();
+renderStock();
+syncSaleSizes();
+}
+}
+
+function resetForm(){
+document.getElementById("stockForm").reset();
+document.getElementById("editIndex").value="";
+document.getElementById("saveBtn").textContent="Add Stock";
+document.getElementById("cancelBtn").classList.add("hidden");
+}
+
+/* SALES FUNCTIONS */
+function syncSaleSizes(){
+let cat=document.getElementById("saleCategory").value;
+let sizeSelect=document.getElementById("saleSize");
+sizeSelect.innerHTML='<option value="">Select Size</option>';
+stocks.filter(s=>s.category===cat).forEach(s=>{
+let opt=document.createElement("option");
+opt.value=s.size;
+opt.textContent=s.size+" (Filled: "+s.filled+")";
+sizeSelect.appendChild(opt);
+});
+syncSaleStockAndPrice();
+}
+
+function syncSaleStockAndPrice(){
+let cat=document.getElementById("saleCategory").value;
+let size=document.getElementById("saleSize").value;
+let item=stocks.find(s=>s.category===cat&&s.size===size);
+document.getElementById("saleAvailableStock").value=item?item.filled:0;
+document.getElementById("salePrice").value=item?item.selling:0;
+calculateSaleTotals();
+}
+
+function calculateSaleTotals(){
+let qty=Number(document.getElementById("saleQty").value)||0;
+let price=Number(document.getElementById("salePrice").value)||0;
+let paid=Number(document.getElementById("salePaid").value)||0;
+let total=qty*price;
+let balance=Math.max(0,total-paid);
+document.getElementById("saleTotal").value=total;
+document.getElementById("saleBalance").value=balance;
+}
+
+function upsertCustomer(name,mobile,type,balance){
+let cleanMobile=mobile.trim();
+let norm=cleanPhone(cleanMobile);
+let existing=customers.find(c=>cleanPhone(c.mobile)===norm);
+if(existing){
+existing.name=name.trim();
+existing.type=type;
+existing.balance=(Number(existing.balance)||0)+(Number(balance)||0);
+}else{
+customers.push({name:name.trim(),mobile:cleanMobile,type,balance:Number(balance)||0});
+}
+}
+
+document.getElementById("saleForm").onsubmit=function(e){
+e.preventDefault();
+let customerName=document.getElementById("saleCustomerName").value.trim();
+let mobile=document.getElementById("saleMobile").value.trim();
+let customerType=document.getElementById("saleCustomerType").value;
+let category=document.getElementById("saleCategory").value;
+let size=document.getElementById("saleSize").value;
+let qty=Number(document.getElementById("saleQty").value);
+let price=Number(document.getElementById("salePrice").value);
+let paid=Number(document.getElementById("salePaid").value);
+let date=document.getElementById("saleDate").value;
+let stockIndex=stocks.findIndex(s=>s.category===category&&s.size===size);
+if(stockIndex===-1){alert("Selected stock not found");return;}
+let stockItem=stocks[stockIndex];
+if(!Number.isInteger(qty)||qty<=0||qty>stockItem.filled){
+alert("Invalid quantity or not enough filled stock");return;
+}
+let total=qty*price;
+let balance=Math.max(0,total-paid);
+stockItem.filled-=qty;
+let saleRecord={id:"INV-"+Date.now(),date,customerName,mobile,customerType,category,size,qty,price,total,paid,balance};
+sales.unshift(saleRecord);
+upsertCustomer(customerName,mobile,customerType,balance);
+saveData();
+renderStock();
+renderSales();
+renderCustomers();
+showInvoice(saleRecord);
+syncSaleStockAndPrice();
+document.getElementById("saleForm").reset();
+document.getElementById("saleDate").valueAsDate=new Date();
+calculateSaleTotals();
+alert("Sale Completed & Stock Updated");
+};
+
+function renderSales(){
+let list=document.getElementById("salesList");
+list.innerHTML="";
+sales.forEach((s,idx)=>{
+let tr=document.createElement("tr");
+[s.date,s.customerName,s.mobile,s.customerType,s.category,s.size,s.qty,s.total,s.paid,s.balance].forEach(v=>{
+let td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+let td=document.createElement("td");
+let btn=document.createElement("button");
+btn.textContent="Invoice";
+btn.className="invoice-btn";
+btn.onclick=()=>showInvoice(sales[idx]);
+td.appendChild(btn);
+tr.appendChild(td);
+list.appendChild(tr);
+});
+}
+
+function showInvoice(s){
+let text=[
+"WAHEED LPG GAS MANAGER",
+"Invoice: "+s.id,
+"Date: "+s.date,
+"Customer: "+s.customerName+" ("+s.mobile+")",
+"Type: "+s.customerType+" | Category: "+s.category,
+"Cylinder: "+s.size+" x "+s.qty+" @ Rs."+s.price,
+"Total: Rs."+s.total,
+"Paid: Rs."+s.paid,
+"Remaining Balance: Rs."+s.balance
+].join("\n");
+document.getElementById("invoiceText").textContent=text;
+document.getElementById("invoiceBox").classList.remove("hidden");
+}
+
+/* CUSTOMER FUNCTIONS */
+document.getElementById("customerForm").onsubmit=function(e){
+e.preventDefault();
+let name=document.getElementById("custName").value.trim();
+let mobile=document.getElementById("custMobile").value.trim();
+let norm=cleanPhone(mobile);
+let type=document.getElementById("custType").value;
+let balance=Number(document.getElementById("custBalance").value);
+if(!name||!norm||!type||Number.isNaN(balance)||balance<0){
+alert("Customer ki sahi maloomat darj karein.");
+return;
+}
+let idx=document.getElementById("editCustIndex").value;
+if(idx!==""){
+let editIdx=Number(idx);
+let dup=customers.findIndex((c,i)=>i!==editIdx&&cleanPhone(c.mobile)===norm);
+if(dup!==-1){alert("Is mobile number ka customer pehle se mojood hai!");return;}
+customers[editIdx]={name,mobile,type,balance};
+alert("Customer Updated");
+}else{
+let exists=customers.find(c=>cleanPhone(c.mobile)===norm);
+if(exists){alert("Is mobile number ka customer pehle se mojood hai!");return;}
+customers.push({name,mobile,type,balance});
+alert("Customer Added");
+}
+saveData();
+resetCustomerForm();
+renderCustomers();
+updateDashboard();
+};
+
+function renderCustomers(){
+let q=(document.getElementById("searchCustomer").value||"").toLowerCase().trim();
+let list=document.getElementById("customerList");
+list.innerHTML="";
+customers.forEach((c,i)=>{
+if(q&&!String(c.name||"").toLowerCase().includes(q)&&!String(c.mobile||"").toLowerCase().includes(q)) return;
+let tr=document.createElement("tr");
+[c.name,c.mobile,c.type].forEach(v=>{
+let td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+let balTd=document.createElement("td");
+let bal=Number(c.balance)||0;
+balTd.textContent="Rs. "+bal.toLocaleString();
+balTd.className=bal>0?"badge-red":"badge-green";
+tr.appendChild(balTd);
+let actTd=document.createElement("td");
+if(bal>0){
+let payBtn=document.createElement("button");
+payBtn.textContent="Receive Payment";
+payBtn.className="pay-btn";
+payBtn.onclick=()=>receivePayment(i);
+actTd.append(payBtn,document.createElement("br"));
+}
+let editBtn=document.createElement("button");
+editBtn.textContent="Edit";
+editBtn.className="edit";
+editBtn.onclick=()=>editCustomer(i);
+let delBtn=document.createElement("button");
+delBtn.textContent="Delete";
+delBtn.className="delete";
+delBtn.style.marginLeft="5px";
+delBtn.onclick=()=>deleteCustomer(i);
+actTd.append(editBtn,delBtn);
+tr.appendChild(actTd);
+list.appendChild(tr);
+});
+updateDashboard();
+}
+
+function receivePayment(i){
+let c=customers[i];
+let input=prompt(c.name+" ka baqi balance Rs. "+c.balance+" hai.\nWasool ki gayi raqam likhein:");
+if(input===null) return;
+let amount=Number(input);
+if(!amount||amount<=0||amount>c.balance){
+alert("Sahi raqam darj karein (1 se "+c.balance+" tak)");
+return;
+}
+c.balance-=amount;
+saveData();
+renderCustomers();
+alert("Payment Received! Naya balance: Rs. "+c.balance);
+}
+
+function editCustomer(i){
+let c=customers[i];
+document.getElementById("editCustIndex").value=i;
+document.getElementById("custName").value=c.name;
+document.getElementById("custMobile").value=c.mobile;
+document.getElementById("custType").value=c.type;
+document.getElementById("custBalance").value=c.balance;
+document.getElementById("saveCustBtn").textContent="Update Customer";
+document.getElementById("cancelCustBtn").classList.remove("hidden");
+openSection("customerSection");
+}
+
+function deleteCustomer(i){
+if(confirm("Delete this customer?")){
+customers.splice(i,1);
+saveData();
+renderCustomers();
+}
+}
+
+function resetCustomerForm(){
+document.getElementById("customerForm").reset();
+document.getElementById("editCustIndex").value="";
+document.getElementById("saveCustBtn").textContent="Add Customer";
+document.getElementById("cancelCustBtn").classList.add("hidden");
+}
+
+/* PURCHASE & SUPPLIER FUNCTIONS */
+function togglePurchCustomSize(){
+let s=document.getElementById("purchSize").value;
+let inp=document.getElementById("purchCustomSize");
+inp.required=(s==="Custom Size");
+}
+
+function calculatePurchaseTotals(){
+let qty=Number(document.getElementById("purchQty").value)||0;
+let price=Number(document.getElementById("purchPrice").value)||0;
+let paid=Number(document.getElementById("purchPaid").value)||0;
+let total=qty*price;
+let balance=Math.max(0,total-paid);
+document.getElementById("purchTotal").value=total;
+document.getElementById("purchBalance").value=balance;
+}
+
+function upsertSupplier(name,mobile,balance){
+let cleanMobile=mobile.trim();
+let norm=cleanPhone(cleanMobile);
+let existing=suppliers.find(s=>cleanPhone(s.mobile)===norm);
+if(existing){
+existing.name=name.trim();
+existing.balance=(Number(existing.balance)||0)+(Number(balance)||0);
+}else{
+suppliers.push({name:name.trim(),mobile:cleanMobile,balance:Number(balance)||0});
+}
+}
+
+document.getElementById("purchaseForm").onsubmit=function(e){
+e.preventDefault();
+let suppName=document.getElementById("suppName").value.trim();
+let suppMobile=document.getElementById("suppMobile").value.trim();
+let category=document.getElementById("purchCategory").value;
+let size=document.getElementById("purchSize").value;
+if(size==="Custom Size"){
+size=document.getElementById("purchCustomSize").value.trim();
+if(!size){alert("Enter custom size");return;}
+}
+let qty=Number(document.getElementById("purchQty").value);
+let deductEmpty=document.getElementById("purchDeductEmpty").value==="yes";
+let price=Number(document.getElementById("purchPrice").value);
+let paid=Number(document.getElementById("purchPaid").value);
+let date=document.getElementById("purchDate").value;
+if(!suppName||!cleanPhone(suppMobile)||!category||!size||!Number.isInteger(qty)||qty<=0||price<0||paid<0){
+alert("Purchase ki sahi maloomat darj karein.");
+return;
+}
+let stockItem=stocks.find(s=>s.category===category&&s.size===size);
+if(stockItem){
+if(deductEmpty && (Number(stockItem.empty)||0) < qty){
+alert("Not enough empty cylinders in stock for refill! Choose 'No' or update empty stock.");
+return;
+}
+stockItem.filled=(Number(stockItem.filled)||0)+qty;
+if(deductEmpty){
+stockItem.empty=(Number(stockItem.empty)||0)-qty;
+}
+stockItem.purchase=price;
+}else{
+if(deductEmpty){
+alert("Is category/size ka stock pehle se mojood nahi hai. Pehle Stock Management mein add karein ya 'No' chunein.");
+return;
+}
+stocks.push({category,size,purchase:price,selling:price,filled:qty,empty:0});
+}
+let total=qty*price;
+let balance=Math.max(0,total-paid);
+purchases.unshift({date,suppName,suppMobile,category,size,qty,price,total,paid,balance});
+upsertSupplier(suppName,suppMobile,balance);
+saveData();
+renderStock();
+renderPurchases();
+renderSuppliers();
+syncSaleSizes();
+document.getElementById("purchaseForm").reset();
+document.getElementById("purchDate").valueAsDate=new Date();
+calculatePurchaseTotals();
+alert("Purchase Saved & Stock Updated");
+};
+
+function renderPurchases(){
+let list=document.getElementById("purchaseList");
+list.innerHTML="";
+purchases.forEach(p=>{
+let tr=document.createElement("tr");
+[p.date,p.suppName,p.suppMobile,p.category,p.size,p.qty,p.total,p.paid,p.balance].forEach(v=>{
+let td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+list.appendChild(tr);
+});
+}
+
+function renderSuppliers(){
+let list=document.getElementById("supplierList");
+list.innerHTML="";
+suppliers.forEach((s,i)=>{
+let tr=document.createElement("tr");
+[s.name,s.mobile].forEach(v=>{
+let td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+let balTd=document.createElement("td");
+let bal=Number(s.balance)||0;
+balTd.textContent="Rs. "+bal.toLocaleString();
+balTd.className=bal>0?"badge-red":"badge-green";
+tr.appendChild(balTd);
+let actTd=document.createElement("td");
+if(bal>0){
+let payBtn=document.createElement("button");
+payBtn.textContent="Pay Supplier";
+payBtn.className="pay-btn";
+payBtn.onclick=()=>paySupplier(i);
+actTd.append(payBtn);
+}else{
+actTd.textContent="Cleared";
+}
+tr.appendChild(actTd);
+list.appendChild(tr);
+});
+}
+
+function paySupplier(i){
+let s=suppliers[i];
+let input=prompt(s.name+" ka baqi balance Rs. "+s.balance+" hai.\nAda ki gayi raqam likhein:");
+if(input===null) return;
+let amount=Number(input);
+if(!amount||amount<=0||amount>s.balance){
+alert("Sahi raqam darj karein (1 se "+s.balance+" tak)");
+return;
+}
+s.balance-=amount;
+saveData();
+renderSuppliers();
+alert("Supplier Payment Saved! Naya balance: Rs. "+s.balance);
+}
+
+/* EXPENSE FUNCTIONS */
+document.getElementById("expenseForm").onsubmit=function(e){
+e.preventDefault();
+let category=document.getElementById("expCategory").value;
+let desc=document.getElementById("expDesc").value.trim();
+let amount=Number(document.getElementById("expAmount").value);
+let date=document.getElementById("expDate").value;
+if(!category||!desc||Number.isNaN(amount)||amount<=0||!date){
+alert("Expense ki sahi maloomat darj karein.");
+return;
+}
+expenses.unshift({date,category,desc,amount});
+saveData();
+renderExpenses();
+document.getElementById("expenseForm").reset();
+document.getElementById("expDate").valueAsDate=new Date();
+alert("Expense Added");
+};
+
+function renderExpenses(){
+let list=document.getElementById("expenseList");
+list.innerHTML="";
+expenses.forEach((ex,i)=>{
+let tr=document.createElement("tr");
+[ex.date,ex.category,ex.desc,"Rs. "+(Number(ex.amount)||0).toLocaleString()].forEach(v=>{
+let td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+let td=document.createElement("td");
+let del=document.createElement("button");
+del.textContent="Delete";
+del.className="delete";
+del.onclick=()=>deleteExpense(i);
+td.appendChild(del);
+tr.appendChild(td);
+list.appendChild(tr);
+});
+updateDashboard();
+}
+
+function deleteExpense(i){
+if(confirm("Delete this expense?")){
+expenses.splice(i,1);
+saveData();
+renderExpenses();
+}
+}
+
+/* REPORT FUNCTIONS */
+function inPeriod(dateStr,period){
+if(period==="all") return true;
+if(!dateStr) return false;
+let d=new Date(dateStr+"T00:00:00");
+if(Number.isNaN(d.getTime())) return false;
+let now=new Date();
+let today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+let diffDays=(today-d)/(1000*60*60*24);
+if(period==="daily") return diffDays===0;
+if(period==="weekly") return diffDays>=0&&diffDays<7;
+if(period==="monthly") return diffDays>=0&&diffDays<30;
+return true;
+}
+
+function renderReports(){
+let period=document.getElementById("reportPeriod").value;
+let fSales=sales.filter(s=>inPeriod(s.date,period));
+let fPurch=purchases.filter(p=>inPeriod(p.date,period));
+let fExp=expenses.filter(ex=>inPeriod(ex.date,period));
+
+let salesSum=fSales.reduce((a,b)=>a+(Number(b.total)||0),0);
+let purchSum=fPurch.reduce((a,b)=>a+(Number(b.total)||0),0);
+let expSum=fExp.reduce((a,b)=>a+(Number(b.amount)||0),0);
+let net=salesSum-purchSum-expSum;
+
+document.getElementById("repSales").textContent="Rs. "+salesSum.toLocaleString();
+document.getElementById("repPurchases").textContent="Rs. "+purchSum.toLocaleString();
+document.getElementById("repExpenses").textContent="Rs. "+expSum.toLocaleString();
+
+let netEl=document.getElementById("repNet");
+netEl.textContent="Rs. "+net.toLocaleString();
+netEl.className=net>=0?"badge-green":"badge-red";
+
+let sList=document.getElementById("repSalesList");
+sList.innerHTML="";
+fSales.forEach(s=>{
+let tr=document.createElement("tr");
+[s.date,s.customerName,s.category,s.size,s.qty,"Rs. "+(Number(s.total)||0).toLocaleString()].forEach(v=>{
+let td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+sList.appendChild(tr);
+});
+
+let eList=document.getElementById("repExpList");
+eList.innerHTML="";
+fExp.forEach(ex=>{
+let tr=document.createElement("tr");
+[ex.date,ex.category,ex.desc,"Rs. "+(Number(ex.amount)||0).toLocaleString()].forEach(v=>{
+let td=document.createElement("td");
+td.textContent=v;
+tr.appendChild(td);
+});
+eList.appendChild(tr);
+});
+}
+
+renderStock();
+renderSales();
+renderCustomers();
+renderPurchases();
+renderSuppliers();
+renderExpenses();
+</script>
+</body>
+</html>
